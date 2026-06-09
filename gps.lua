@@ -6,7 +6,7 @@ GPS.__index = GPS
 local function convertMCCoords(x_mc, z_mc, yaw_mc)
   local x = x_mc
   local y = z_mc
-  local yaw = math.rad(-yaw_mc - 90)
+  local yaw = math.rad(-yaw_mc - 180)
   return {Vector:new(x, y), wrap(yaw)}
 end
 

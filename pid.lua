@@ -18,12 +18,6 @@ function PID.new(config)
 end
 
 function PID:update(target, current, dt)
-  if self.log then
-    print("P:" .. error)
-    print("I:" .. self.integral)
-    print("D:" .. derivative)
-    print("---")
-  end
 
   local error = target - current
 
@@ -32,6 +26,13 @@ function PID:update(target, current, dt)
 
   local derivative = (error - self.prevError) / dt
   self.prevError = error
+
+  if self.log then
+    print("P:" .. error)
+    print("I:" .. self.integral)
+    print("D:" .. derivative)
+    print("---")
+  end
 
   local output =
       self.kp * error +

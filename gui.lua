@@ -133,6 +133,9 @@ function GUI:createAutopilotTabContent(tab)
 end
 
 function GUI:update(info)
+  if info.error then
+    return
+  end
   local autopilotTab = self.autopilotTabContent
   local dataTab = self.dataTabContent
   if info.autopilot ~= nil then
