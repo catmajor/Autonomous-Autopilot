@@ -69,16 +69,15 @@ function CannonExtern:update()
 
     self:setServoAngle(self.yaw_est)
     local fireType = self.allowFire and "fireatwill" or "aim"
-
+    if not self.targetEnabled then return end
     self.encryptionService:send(self.config.id, textutils.serialize({
-      request = "aim",
-      aimtype = fireType,
+      request = "cannon",
       x = self.target.x,
       y = self.target.y,
       z = self.target.z,
       pitch = self.pitch_est,
-      yaw = self.yaw_est,
       time = self.time_est,
+      fireType = fireType,
     }))
   end
 end
@@ -115,7 +114,8 @@ function CannonExtern:unseTarget()
   self.allowFire = false
   self.target = nil
   self.encryptionService:send(self.config.id, textutils.serialize({
-    request = "unsetTarget",
+    request = "cannon",
+    action = "unsetTarget",
   }))
   self.targetEnabled = false
 end

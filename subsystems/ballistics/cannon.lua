@@ -34,6 +34,7 @@ function Cannon:new(config, encryptionService, computerPositioningService)
   self.allowFire = false
   self.updating = false
   self.lastUpdateTime = 0
+  self.lastPitchSync = 0
   self.pitch = 0
   self.isReloading = true
   runConcurrent(self.config.CANNON_MOUNTS, "setComputerControl", true)
@@ -110,8 +111,13 @@ function Cannon:update(ignoretime)
       self:fire()
     end
     self:setPitch(self.pitch)
+    self.lastPitchSync = time
     self.updating = false
     return errorVec:length()
+  end
+  if not self.targetEnabled and not self.isReloading and time - self.lastPitchSync > 0.5 then
+    self.lastPitchSync = time
+    self:setPitch(self.pitch)
   end
 end
 
@@ -153,24 +159,28 @@ function Cannon:fire()
     error("Cannon is currently reloading")
   end
   self.isReloading = true
-  local info = runConcurrent(self.config.CANNON_MOUNTS, "getInfo")
-  for ind, cannonInfo in ipairs(info) do
-    if not cannonInfo.assembled or not cannonInfo.computerControl then
-      runConcurrent(self.config.CANNON_MOUNTS, "setComputerControl", true)
-      runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
-      self.isReloading = false
-      error("Cannon " .. ind .. " is not assembled")
+  local ok, err = pcall(function()
+    local info = runConcurrent(self.config.CANNON_MOUNTS, "getInfo")
+    for ind, cannonInfo in ipairs(info) do
+      if not cannonInfo.assembled or not cannonInfo.computerControl then
+        runConcurrent(self.config.CANNON_MOUNTS, "setComputerControl", true)
+        runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
+        error("Cannon " .. ind .. " is not assembled")
+      end
     end
-  end
-  runConcurrent(self.config.CANNON_MOUNTS, "fire", true)
-  runConcurrent(self.config.CANNON_MOUNTS, "fire", false)
-  runConcurrent(self.config.CANNON_MOUNTS, "assemble", false)
-  redstone.setAnalogOutput("front", 15)
-  sleep(0.1)
-  redstone.setAnalogOutput("front", 0)
-  sleep(4)
-  runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
+    runConcurrent(self.config.CANNON_MOUNTS, "fire", true)
+    runConcurrent(self.config.CANNON_MOUNTS, "fire", false)
+    runConcurrent(self.config.CANNON_MOUNTS, "assemble", false)
+    redstone.setAnalogOutput("front", 15)
+    sleep(0.1)
+    redstone.setAnalogOutput("front", 0)
+    sleep(4)
+    runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
+  end)
   self.isReloading = false
+  if not ok then
+    error(err)
+  end
 end
 
 return Cannon

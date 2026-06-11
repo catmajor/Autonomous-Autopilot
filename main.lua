@@ -117,10 +117,12 @@ local function inputLoop()
         frontCannon:setServoAngle(math.rad(v1))
         print("Cannon yaw set to " .. v1 .. " degrees")
       elseif cmd == "cPitch" then
-        frontCannon:unseTarget()
+        frontCannon.allowFire = false
+        frontCannon.target = nil
+        frontCannon.targetEnabled = false
         encryptionService:send("cannon_front", textutils.serialize({
-          request = "setPitch",
-          angle = math.rad(v1),
+          request = "cannon",
+          setPitch = math.rad(v1),
         }))
         print("Cannon pitch set to " .. v1 .. " degrees")
       else
@@ -140,7 +142,10 @@ local function inputLoop()
           print("[OK] Calibration saved. System is now precisely calibrated.")
         end
       elseif cmd == "cFire" then
-        encryptionService:send("cannon_front", textutils.serialize({ request = "fire" }))
+        encryptionService:send("cannon_front", textutils.serialize({
+          request = "cannon",
+          action = "fire",
+        }))
       elseif cmd == "cToggle" then
         frontCannon.allowFire = not frontCannon.allowFire
         print("Cannon fire at will " .. (frontCannon.allowFire and "enabled" or "disabled"))
@@ -164,6 +169,10 @@ local function networkLoop()
           frontCannon:setServoAngle(message.angle)
         end
         print("Received setYaw from " .. tostring(author) .. ": " .. textutils.serialize(message))
+      elseif message[1] == "ok" then
+        print("[Cannon] " .. "ok")
+      elseif message[1] == "error" then
+        print("[Cannon] " .. tostring(message[2]))
       end
     end
   end

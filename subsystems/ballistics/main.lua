@@ -211,87 +211,45 @@ local function main()
         end
     end
 
-    -- Network command loop
     local function networkLoop()
         print("[Ballistics] Network ready as '" .. positioning.HOSTNAME .. "', waiting for commands...")
         while true do
             local sender, msg = encryptionService:dispatch()
-            if sender and msg then
-                local cmd = msg.request
-
-                if cmd == "calibrate" then
+            print(textutils.serialize({sender, msg}))
+            if sender and msg and msg.request == "cannon" then
+                if msg.action == "fire" then
+                    print("hi")
+                    local ok, err = pcall(function() cannon:fire() end)
+                    encryptionService:send(sender, textutils.serialize(ok and {"ok"} or {"error", tostring(err)}))
+                elseif msg.action == "unsetTarget" then
+                    local ok, err = pcall(function() cannon:unsetTarget() end)
+                    encryptionService:send(sender, textutils.serialize(ok and {"ok"} or {"error", tostring(err)}))
+                elseif msg.action == "calibrate" then
                     local ok, err = pcall(function() positioningService:calibrate() end, encryptionService, cannon)
-                    if ok then
-                        encryptionService:send(sender, textutils.serialize({"ok"}))
-                    else
-                        encryptionService:send(sender, textutils.serialize({"error", tostring(err)}))
-                    end
+                    encryptionService:send(sender, textutils.serialize(ok and {"ok"} or {"error", tostring(err)}))
+                elseif msg.action == "resetPitch" then
+                    local ok, err = pcall(function() cannon:resetPitch() end)
+                    encryptionService:send(sender, textutils.serialize(ok and {"ok"} or {"error", tostring(err)}))
 
-                elseif cmd == "aim" then
-                  --[[
-                    req
-                    {
-                      request = "aim",
-                      aimtype = "aim" | "fireatwill"
-                      x = number,
-                      y = number,
-                      z = number,
-                      pitch = number,
-                      time = number
-                    }
-                    res {
-                      request = "aiminfo",
-                      timestamp = number,
-                      reloading = bool,
-                      error = number
-                    }
-                  --]]
+                elseif msg.setPitch ~= nil then
+                    cannon:unsetTarget()
+                    local ok, err = pcall(function() cannon:setPitch(msg.setPitch) end)
+                    encryptionService:send(sender, textutils.serialize(ok and {"ok"} or {"error", tostring(err)}))
+
+                elseif msg.x ~= nil and msg.y ~= nil and msg.z ~= nil then
                     local targetWorld = vector.new(msg.x, msg.y, msg.z)
                     local timestamp = os.epoch("utc") / 1000.0
                     local error = cannon:setTarget(
-                      targetWorld.x,
-                      targetWorld.y,
-                      targetWorld.z,
-                      msg.pitch,
-                      msg.time,
-                      msg.aimtype == "fireatwill"
+                        targetWorld.x, targetWorld.y, targetWorld.z,
+                        msg.pitch, msg.time,
+                        msg.fireType == "fireatwill"
                     )
                     encryptionService:send(sender, textutils.serialize({
-                      request = "aiminfo",
-                      timestamp = timestamp,
-                      reloading = cannon.isReloading,
-                      error = error
+                        request = "aiminfo",
+                        timestamp = timestamp,
+                        reloading = cannon.isReloading,
+                        error = error,
                     }))
-
-                elseif cmd == "resetpitch" then
-                    local ok, err = pcall(function() cannon:resetPitch() end)
-                    if ok then
-                        encryptionService:send(sender, textutils.serialize({"ok"}))
-                    else
-                        encryptionService:send(sender, textutils.serialize({"error", tostring(err)}))
-                    end
-                elseif cmd == "setPitch" and msg.angle ~= nil then
-                    cannon:unsetTarget()
-                    local ok, err = pcall(function() cannon:setPitch(msg.angle) end)
-                    if ok then
-                        encryptionService:send(sender, textutils.serialize({"ok"}))
-                    else
-                        encryptionService:send(sender, textutils.serialize({"error", tostring(err)}))
-                    end
-                elseif cmd == "fire" then
-                    local ok, err = pcall(function() cannon:fire() end)
-                    if ok then
-                        encryptionService:send(sender, textutils.serialize({"ok"}))
-                    else
-                        encryptionService:send(sender, textutils.serialize({"error", tostring(err)}))
-                    end
-                elseif cmd == "unsetTarget" then 
-                    local ok, err = pcall(function() cannon:unsetTarget() end)
-                    if ok then
-                        encryptionService:send(sender, textutils.serialize({"ok"}))
-                    else
-                        encryptionService:send(sender, textutils.serialize({"error", tostring(err)}))
-                    end
                 else
                     encryptionService:send(sender, textutils.serialize({"error", "unknown command"}))
                 end
