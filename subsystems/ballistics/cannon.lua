@@ -19,60 +19,62 @@ local function runConcurrent(cannonList, methodName, ...)
   return results
 end
 
-
+--- Cannon controller running on the cannon_front computer.
+-- Manages pitch control, firing sequence, and hit-error tracking.
 local Cannon = {}
 Cannon.__index = Cannon
 
 function Cannon:new(config, encryptionService, computerPositioningService)
-    local self = setmetatable({}, Cannon)
-    self.encryptionService = encryptionService
-    self.computerPositioningService = computerPositioningService
-    self.config = config
-    self.target = nil
-    self.targetEnabled = false
-    self.allowFire = false
-    self.updating = false
-    self.lastUpdateTime = 0
-    self.pitch = 0
-    self.isReloading = true
+  local self = setmetatable({}, Cannon)
+  self.encryptionService = encryptionService
+  self.computerPositioningService = computerPositioningService
+  self.config = config
+  self.target = nil
+  self.targetEnabled = false
+  self.allowFire = false
+  self.updating = false
+  self.lastUpdateTime = 0
+  self.pitch = 0
+  self.isReloading = true
+  runConcurrent(self.config.CANNON_MOUNTS, "setComputerControl", true)
+  local res = runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
+  local successAssmebled = true
+  for ind, assembled in ipairs(res) do
+    if not assembled then
+      successAssmebled = false
+      print("Failed to assemble cannon " .. ind)
+    end
+  end
+  if successAssmebled then
+    self.config.SECURITY.setOutput("front", true)
+    sleep(0.1)
     runConcurrent(self.config.CANNON_MOUNTS, "setComputerControl", true)
-    local res = runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
-    local successAssmebled = true
-    for ind, assembled in ipairs(res) do
-      if not assembled then
-        successAssmebled = false
-        print("Failed to assemble cannon " .. ind)
-      end
-    end
-    if successAssmebled then
-      self.config.SECURITY.setOutput("front", true)
-      sleep(0.1)
-      runConcurrent(self.config.CANNON_MOUNTS, "setComputerControl", true)
-      res = runConcurrent(self.config.CANNON_MOUNTS, "getInfo")
-      runConcurrent(self.config.CANNON_MOUNTS, "setTargetPitch", 0)
-      --cannon has issues for some reason if its not unassembled then reassembled on sable contrap
-      --blame cbc devs
-      sleep(0.2)
-      runConcurrent(self.config.CANNON_MOUNTS, "assemble", false)
-      sleep(0.2)
-      runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
-    end
-    self.isReloading = false
-    return self
+    res = runConcurrent(self.config.CANNON_MOUNTS, "getInfo")
+    runConcurrent(self.config.CANNON_MOUNTS, "setTargetPitch", 0)
+    sleep(0.2)
+    runConcurrent(self.config.CANNON_MOUNTS, "assemble", false)
+    sleep(0.2)
+    runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
+  end
+  self.isReloading = false
+  return self
 end
 
+--- Sends a setYaw request to the autopilot bearing controller.
 function Cannon:setYaw(rad)
   self.encryptionService:send("autopilot", textutils.serialize({
     request = "setYaw",
-    angle = rad
+    angle = rad,
   }))
 end
 
+--- Returns the current pitch in radians from the cannon mounts.
 function Cannon:getPitch()
   local info = runConcurrent(self.config.CANNON_MOUNTS, "getInfo")
   return math.rad(info[1].pitch)
 end
 
+--- Update tick. Computes hit error when tracking a target and fires if within tolerance.
 function Cannon:update(ignoretime)
   local time = os.epoch("utc") / 1000.0
   if self.targetEnabled and self.target and not self.updating and (ignoretime or time - self.lastUpdateTime > 0.05) then
@@ -113,8 +115,9 @@ function Cannon:update(ignoretime)
   end
 end
 
-function Cannon:setTarget(x,y,z,pitch,time,allowFire)
-  self.target = vector.new(x,y,z)
+--- Sets a target in world coordinates and enables tracking.
+function Cannon:setTarget(x, y, z, pitch, time, allowFire)
+  self.target = vector.new(x, y, z)
   self.targetEnabled = true
   self.time = time
   self:setPitch(pitch)
@@ -124,23 +127,27 @@ function Cannon:setTarget(x,y,z,pitch,time,allowFire)
   self:update(true)
 end
 
-
+--- Assembles or disassembles all cannon mounts.
 function Cannon:assemble(value)
   runConcurrent(self.config.CANNON_MOUNTS, "setComputerControl", true)
   runConcurrent(self.config.CANNON_MOUNTS, "assemble", value)
 end
 
+--- Sets the pitch angle on all cannon mounts, clamped to config limits.
 function Cannon:setPitch(value)
   self.pitch = clamp(value, self.config.pitch_min, self.config.pitch_max)
   runConcurrent(self.config.CANNON_MOUNTS, "setComputerControl", true)
   runConcurrent(self.config.CANNON_MOUNTS, "setTargetPitch", math.deg(value))
 end
 
+--- Disables target tracking and clears fire permission.
 function Cannon:unsetTarget()
+  self.target = nil
   self.targetEnabled = false
   self.allowFire = false
 end
 
+--- Fires all cannon mounts with a full reload cycle.
 function Cannon:fire()
   if self.isReloading then
     error("Cannon is currently reloading")
@@ -165,7 +172,5 @@ function Cannon:fire()
   runConcurrent(self.config.CANNON_MOUNTS, "assemble", true)
   self.isReloading = false
 end
-
-
 
 return Cannon

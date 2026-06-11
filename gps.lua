@@ -1,13 +1,19 @@
+--- GPS positioning service for the aircraft.
+-- Converts Minecraft coordinates to the internal 2D navigation frame
+-- and applies exponential smoothing.
 local Vector = require("vector")
 require("util")
+
 local GPS = {}
 GPS.__index = GPS
 
+--- Converts MC world coords (x_mc, z_mc, yaw_mc) to internal nav frame.
+-- Internal frame: +X = east, +Y = north, 0 heading = east, CCW positive.
 local function convertMCCoords(x_mc, z_mc, yaw_mc)
   local x = x_mc
   local y = z_mc
   local yaw = math.rad(-yaw_mc - 180)
-  return {Vector:new(x, y), wrap(yaw)}
+  return { Vector:new(x, y), wrap(yaw) }
 end
 
 function GPS:new(nav_table_str, alpha)
@@ -18,6 +24,7 @@ function GPS:new(nav_table_str, alpha)
   return self
 end
 
+--- Returns the filtered { position Vector2D, yaw } from the navigation table.
 function GPS:obtainPosition()
   local pos = sublevel.getLogicalPose().position
   local px, pz = pos.x, pos.z
