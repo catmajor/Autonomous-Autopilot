@@ -4,7 +4,6 @@ local FlightController = require("flight_controller")
 local GUI = require("gui")
 local ComputerPositioningService = require("subsystems/find")
 local EncryptionService = require("subsystems/encryption_service")
-local CannonExtern = require("subsystems/ballistics/cannon_extern")
 local D = require("config")
 
 local positioning = D.POSITIONING
@@ -16,22 +15,10 @@ local encryptionService = EncryptionService:new(
 )
 
 local positioningService = ComputerPositioningService:new(encryptionService, positioning.AUTOPILOT)
-local frontCannonOffset = vector.new(
-  D.POSITIONING.CANNONS[1].GPS_OFFSET.X,
-  D.POSITIONING.CANNONS[1].GPS_OFFSET.Y,
-  D.POSITIONING.CANNONS[1].GPS_OFFSET.Z
-)
 local autopilotOffset = vector.new(
   positioning.AUTOPILOT.GPS_OFFSET.X,
   positioning.AUTOPILOT.GPS_OFFSET.Y,
   positioning.AUTOPILOT.GPS_OFFSET.Z
-)
-
-local frontCannon = CannonExtern:new(
-  D.CANNONS[1],
-  positioningService,
-  frontCannonOffset - autopilotOffset,
-  encryptionService
 )
 
 if not positioningService.isManuallyCalibrated then
@@ -57,7 +44,6 @@ local function tick()
   then_t = now_t
   parallel.waitForAll(
     function() info = controller:update(dt) end,
-    function() frontCannon:update() end,
     function() if info then gui:update(info) end end
   )
   local update_t = os.epoch("utc") / 1000.0
@@ -89,9 +75,6 @@ local function inputLoop()
       if cmd == "autoset" then
         controller:setAutopilotDestination(v1, v2, v3)
         print("Autopilot set to x:" .. v1 .. " y:" .. v2 .. " yaw:" .. tostring(v3))
-      elseif cmd == "aim" then
-        frontCannon:setTarget(v1, v2, v3)
-        print("Cannon target set to x:" .. v1 .. " y:" .. v2 .. " z:" .. v3)
       else
         print("Unknown command")
       end
@@ -112,19 +95,6 @@ local function inputLoop()
       elseif cmd == "perpV" then
         controller.targetVPerpendicular = v1
         print("Target perpendicular velocity set to " .. v1)
-      elseif cmd == "cYaw" then
-        frontCannon:unseTarget()
-        frontCannon:setServoAngle(math.rad(v1))
-        print("Cannon yaw set to " .. v1 .. " degrees")
-      elseif cmd == "cPitch" then
-        frontCannon.allowFire = false
-        frontCannon.target = nil
-        frontCannon.targetEnabled = false
-        encryptionService:send("cannon_front", textutils.serialize({
-          request = "cannon",
-          setPitch = math.rad(v1),
-        }))
-        print("Cannon pitch set to " .. v1 .. " degrees")
       else
         print("Unknown command")
       end
@@ -141,14 +111,6 @@ local function inputLoop()
         else
           print("[OK] Calibration saved. System is now precisely calibrated.")
         end
-      elseif cmd == "cFire" then
-        encryptionService:send("cannon_front", textutils.serialize({
-          request = "cannon",
-          action = "fire",
-        }))
-      elseif cmd == "cToggle" then
-        frontCannon.allowFire = not frontCannon.allowFire
-        print("Cannon fire at will " .. (frontCannon.allowFire and "enabled" or "disabled"))
       else
         print("Unknown command")
       end
@@ -164,16 +126,7 @@ local function networkLoop()
   while true do
     local author, message = encryptionService:dispatch()
     if message then
-      if message.request == "setYaw" then
-        if author == frontCannon.config.id then
-          frontCannon:setServoAngle(message.angle)
-        end
-        print("Received setYaw from " .. tostring(author) .. ": " .. textutils.serialize(message))
-      elseif message[1] == "ok" then
-        print("[Cannon] " .. "ok")
-      elseif message[1] == "error" then
-        print("[Cannon] " .. tostring(message[2]))
-      end
+      print("Received message from " .. tostring(author) .. ": " .. textutils.serialize(message))
     end
   end
 end

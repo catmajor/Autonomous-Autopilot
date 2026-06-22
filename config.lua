@@ -14,14 +14,14 @@ local D_STR = {
     sw = { outer = "redstone_relay_35", inner = "redstone_relay_39" },
     se = { outer = "redstone_relay_36", inner = "redstone_relay_40" },
   },
-  cannons = {
-    {
-      motor = "electric_motor_1",
-      bearing = "swivel_bearing_6",
-      security = "redstone_relay_43",
-      cannons = { "cannon_mount_8", "cannon_mount_5", "bottom" },
-    },
-  },
+--   cannons = {
+--     {
+--       motor = "electric_motor_1",
+--       bearing = "swivel_bearing_6",
+--       security = "redstone_relay_43",
+--       cannons = { "cannon_mount_8", "cannon_mount_5", "bottom" },
+--     },
+--   },
   monitors = { main = "monitor_5" },
   configs = { gps = { alpha = 1 } },
 }
@@ -42,30 +42,30 @@ local D = {
     SE = { OUTER = peripheral.wrap(D_STR.quad.se.outer), INNER = peripheral.wrap(D_STR.quad.se.inner) },
   },
   MONITORS = { MAIN = peripheral.wrap(D_STR.monitors.main) },
-  CANNONS = {
-    {
-      MOTOR = peripheral.wrap(D_STR.cannons[1].motor),
-      BEARING = peripheral.wrap(D_STR.cannons[1].bearing),
-      SECURITY = peripheral.wrap(D_STR.cannons[1].security),
-      kp = -math.deg(0.5),
-      max_rpm = 96,
-      servo_max = math.rad(145),
-      servo_min = math.rad(-145),
-      pitch_min = math.rad(-90),
-      pitch_max = 0,
-      muzzle_velocity = 113.58,
-      permissible_error = 1.0,
-      gravity = { { 0.0 }, { -20.0 }, { 0.0 } },
-      k = 0.2,
-      muzzle_len = 30.5,
-      id = "cannon_front",
-      CANNON_MOUNTS = {
-        peripheral.wrap(D_STR.cannons[1].cannons[1]),
-        peripheral.wrap(D_STR.cannons[1].cannons[2]),
-        peripheral.wrap(D_STR.cannons[1].cannons[3]),
-      },
-    },
-  },
+--   CANNONS = {
+--     {
+--       MOTOR = peripheral.wrap(D_STR.cannons[1].motor),
+--       BEARING = peripheral.wrap(D_STR.cannons[1].bearing),
+--       SECURITY = peripheral.wrap(D_STR.cannons[1].security),
+--       kp = -math.deg(0.5),
+--       max_rpm = 96,
+--       servo_max = math.rad(145),
+--       servo_min = math.rad(-145),
+--       pitch_min = math.rad(-90),
+--       pitch_max = 0,
+--       muzzle_velocity = 113.58,
+--       permissible_error = 1.0,
+--       gravity = { { 0.0 }, { -20.0 }, { 0.0 } },
+--       k = 0.2,
+--       muzzle_len = 30.5,
+--       id = "cannon_front",
+--       CANNON_MOUNTS = {
+--         peripheral.wrap(D_STR.cannons[1].cannons[1]),
+--         peripheral.wrap(D_STR.cannons[1].cannons[2]),
+--         peripheral.wrap(D_STR.cannons[1].cannons[3]),
+--       },
+--     },
+--   },
   POSITIONING = {
     ENV_PATH = "Autonomous-Autopilot/.env",
     GPS = {
@@ -79,14 +79,14 @@ local D = {
       PEERS = { "gps1", "gps2", "gps3", "cannon_front" },
       GPS_OFFSET = { X = 0, Y = -4, Z = -4 },
     },
-    CANNONS = {
-      {
-        HOSTNAME = "cannon_front",
-        MODEM = "modem_1",
-        PEERS = { "autopilot", "gps1", "gps2", "gps3" },
-        GPS_OFFSET = { X = 0, Y = -1, Z = 18 },
-      },
-    },
+--     CANNONS = {
+--       {
+--         HOSTNAME = "cannon_front",
+--         MODEM = "modem_1",
+--         PEERS = { "autopilot", "gps1", "gps2", "gps3" },
+--         GPS_OFFSET = { X = 0, Y = -1, Z = 18 },
+--       },
+--     },
   },
   CONFIGS = {
     AUTOPILOT = {
